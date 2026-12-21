@@ -1,27 +1,36 @@
+
 import socket
 import threading
 
-def handle_client(connection_socket, client_address):
+from app import resp
+from app import commands
+
+def handle_client(connection_socket: socket.socket, client_address: tuple[str, int]) -> None:
     try:
-        while True:            
-            # Receive up to 1024 bytes from the client
-            data = connection_socket.recv(1024)
+        # buffered wrapper around connection_socket.
+        # stream is directly connected to a blocking TCP socket.
+        with connection_socket.makefile("rb") as stream:
+            while True:            
+                elements = resp.parse_command(stream)
+                print(f"Received from {client_address}: {elements}")
 
-            if not data:
-                break
+                if elements is None:
+                    break
 
-            print(f"Received from {client_address}: {data}")
+                # Execute the command and send the RESP-encoded response
+                response = commands.execute_command(elements)
+                connection_socket.sendall(response)
+                print(f"Sent to {client_address}: {response}")
 
-            # Send a RESP-encoded PONG response
-            connection_socket.sendall(b"+PONG\r\n")
-            print(f"Sent to {client_address}: PONG")
+    except (ValueError, OSError) as error:
+        print(f"Client error: {error}")
 
     finally:
         connection_socket.close()
         print(f"Client disconnected: {client_address}")
 
 
-def main():
+def main() -> None:
     server_socket = socket.create_server(("localhost", 6379))
     print("Server listening on port 6379")
 
@@ -32,7 +41,9 @@ def main():
             connection_socket, client_address = server_socket.accept()
             print(f"Client connected: {client_address}")
 
-            client_thread = threading.Thread(target=handle_client, args=(connection_socket, client_address))
+            client_thread = threading.Thread(target=handle_client, 
+                                             args=(connection_socket, client_address), 
+                                             daemon=True)
             client_thread.start()
 
     except KeyboardInterrupt:
