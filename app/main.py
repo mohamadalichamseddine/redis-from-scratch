@@ -1,33 +1,46 @@
-import socket  # noqa: F401
+import socket
+import threading
+
+def handle_client(connection_socket, client_address):
+    try:
+        while True:            
+            # Receive up to 1024 bytes from the client
+            data = connection_socket.recv(1024)
+
+            if not data:
+                break
+
+            print(f"Received from {client_address}: {data}")
+
+            # Send a RESP-encoded PONG response
+            connection_socket.sendall(b"+PONG\r\n")
+            print(f"Sent to {client_address}: PONG")
+
+    finally:
+        connection_socket.close()
+        print(f"Client disconnected: {client_address}")
 
 
 def main():
-    print("[main.py] - main start")
-
     server_socket = socket.create_server(("localhost", 6379))
     print("Server listening on port 6379")
 
-    # Accept the client TCP connection:
-    connection_socket, client_address = server_socket.accept()
-    print(f"Client connected: {client_address}")
+    try:
+        # Accept multiple TCP connections:
+        while True:
+            
+            connection_socket, client_address = server_socket.accept()
+            print(f"Client connected: {client_address}")
 
-    while True:
-        data = connection_socket.recv(1024) # read data from a client connection (1024 bytes of data)
+            client_thread = threading.Thread(target=handle_client, args=(connection_socket, client_address))
+            client_thread.start()
 
-        if not data:
-            break
+    except KeyboardInterrupt:
+        print("Shutting down server")
 
-        print(f"Received: {data}")
-
-        # send a Pong command:
-        connection_socket.sendall(b"+PONG\r\n")
-        print("Sent: PONG")
-
-    connection_socket.close()
-    print(f"Closing connection: {client_address}")
-    server_socket.close()
-    print("Closing server on port 6379")
-
+    finally:
+        server_socket.close()
+        print("Server closed on port 6379")
 
 
 if __name__ == "__main__":
