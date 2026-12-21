@@ -47,5 +47,9 @@ def encode_bulk_string(data: bytes) -> bytes:
     """ Convert a byte string into a RESP bulk string """
 
     length: bytes = str(len(data)).encode()
-
     return b"$" + length + b"\r\n" + data + b"\r\n"
+
+
+def encode_simple_string(data: bytes) -> bytes:
+    """ Encode a byte string as a RESP simple string """
+    return b"+" + data + b"\r\n"
