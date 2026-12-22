@@ -6,13 +6,13 @@ The project explores database internals, network programming, concurrency, proto
 
 ## Implemented Features
 
-- **TCP Server** — Socket-based server listening on port `6379`.
-- **Concurrent Client Handling** — Multithreaded architecture supporting multiple simultaneous client connections.
-- **Persistent Connections** — Multiple commands over a single TCP connection.
-- **RESP Protocol** — Parsing and serialization of Redis protocol messages using buffered socket streams.
-- **In-Memory Storage** — Thread-safe key-value storage with synchronized access.
-- **Key Expiration (TTL)** — Support for `EX` and `PX` expiration options using lazy expiration.
-- **Command Dispatching** — Modular and extensible command execution architecture.
+- **TCP Server**: Socket-based server listening on port `6379`.
+- **Concurrent Client Handling**: Multithreaded architecture supporting multiple simultaneous client connections.
+- **Persistent Connections**: Multiple commands over a single TCP connection.
+- **RESP Protocol**: Parsing and serialization of Redis protocol messages using buffered socket streams.
+- **In-Memory Storage**: Thread-safe key-value storage with synchronized access.
+- **Key Expiration (TTL)**: Support for `EX` and `PX` expiration options using lazy expiration.
+- **Command Dispatching**: Handler functions. TO-DO: Modular and extensible command execution architecture.
 
 ### Supported Commands
 
@@ -46,10 +46,10 @@ The project explores database internals, network programming, concurrency, proto
 
 ### Persistence and Distributed Systems
 
-- [ ] RDB persistence — Snapshot-based persistence and recovery
-- [ ] AOF persistence — Append-only logging and crash recovery
-- [ ] Replication — Leader-follower database synchronization
-- [ ] Publish/Subscribe — Real-time message distribution
+- [ ] RDB persistence: Snapshot-based persistence and recovery
+- [ ] AOF persistence: Append-only logging and crash recovery
+- [ ] Replication: Leader-follower database synchronization
+- [ ] Publish/Subscribe: Real-time message distribution
 
 ### Security
 
@@ -83,18 +83,6 @@ python -m app.main
 ```
 
 The server listens on `localhost:6379`.
-
-## Technical Concepts
-
-- TCP networking and socket programming
-- Multithreading and synchronization
-- Application-layer protocol implementation
-- In-memory database architecture
-- Data serialization and deserialization
-- Data structures and algorithms
-- Transaction processing and concurrency control
-- Database persistence and recovery
-- Distributed systems and replication
 
 ## Project Status
 
