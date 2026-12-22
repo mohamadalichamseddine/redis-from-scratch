@@ -45,7 +45,6 @@ def parse_command(stream: BinaryIO) -> list[bytes] | None:
 
 def encode_bulk_string(data: bytes) -> bytes:
     """ Convert a byte string into a RESP bulk string """
-
     length: bytes = str(len(data)).encode()
     return b"$" + length + b"\r\n" + data + b"\r\n"
 
