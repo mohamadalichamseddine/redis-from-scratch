@@ -4,6 +4,8 @@ import time
 from app import resp
 from app.data_store import data_store, data_store_lock, Entry, delete_if_expired
 
+B_WRONGTYPE_ERROR = b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n"
+
 def _execute_ping(elements: list[bytes]) -> bytes:
     if len(elements) == 1:
         return resp.encode_simple_string(b"PONG")
@@ -85,7 +87,7 @@ def _execute_get(elements: list[bytes]) -> bytes:
         value = entry.value
 
         if not isinstance(value, bytes):
-            return b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n"
+            return B_WRONGTYPE_ERROR
 
     return resp.encode_bulk_string(value)
 
@@ -95,21 +97,20 @@ def _execute_rpush(elements: list[bytes]) -> bytes:
         return b"-ERR wrong number of arguments for 'rpush' command\r\n"
     
     key: bytes = elements[1]
-    value: bytes = elements[2]
 
     with data_store_lock:
         delete_if_expired(key)
-
         if key not in data_store:
             data_store[key] = Entry(value=deque())
+        
+        entry_deque = data_store[key].value
+        if not isinstance(entry_deque, deque):
+            return B_WRONGTYPE_ERROR
 
-        entry_value = data_store[key].value
+        values: list[bytes] = elements[2:]        
+        entry_deque.extend(values)
 
-        if not isinstance(entry_value, deque):
-            return b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n"
-
-        entry_value.append(value)
-        list_length = len(entry_value)
+        list_length = len(entry_deque)
 
     return resp.encode_integer(list_length)
 
