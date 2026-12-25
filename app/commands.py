@@ -1,7 +1,8 @@
+from collections import deque
 import time
 
 from app import resp
-from app.data_store import data_store, data_store_lock, Entry
+from app.data_store import data_store, data_store_lock, Entry, delete_if_expired
 
 def _execute_ping(elements: list[bytes]) -> bytes:
     if len(elements) == 1:
@@ -74,18 +75,43 @@ def _execute_get(elements: list[bytes]) -> bytes:
     key: bytes = elements[1]
 
     with data_store_lock:
+        delete_if_expired(key)
+
         entry = data_store.get(key)
 
         if entry is None:
             return b"$-1\r\n"
 
-        if entry.expires_at is not None and time.monotonic() >= entry.expires_at:
-            del data_store[key]
-            return b"$-1\r\n"
+        value = entry.value
 
-        value: bytes = entry.value
+        if not isinstance(value, bytes):
+            return b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n"
 
     return resp.encode_bulk_string(value)
+
+
+def _execute_rpush(elements: list[bytes]) -> bytes:
+    if len(elements) < 3:
+        return b"-ERR wrong number of arguments for 'rpush' command\r\n"
+    
+    key: bytes = elements[1]
+    value: bytes = elements[2]
+
+    with data_store_lock:
+        delete_if_expired(key)
+
+        if key not in data_store:
+            data_store[key] = Entry(value=deque())
+
+        entry_value = data_store[key].value
+
+        if not isinstance(entry_value, deque):
+            return b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n"
+
+        entry_value.append(value)
+        list_length = len(entry_value)
+
+    return resp.encode_integer(list_length)
 
 
 def execute_command(elements: list[bytes]) -> bytes:
@@ -104,5 +130,8 @@ def execute_command(elements: list[bytes]) -> bytes:
 
     if command == b"GET":
         return _execute_get(elements)
+
+    if command == b"RPUSH":
+        return _execute_rpush(elements)
     
     return b"-ERR unknown command\r\n"

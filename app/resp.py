@@ -52,3 +52,8 @@ def encode_bulk_string(data: bytes) -> bytes:
 def encode_simple_string(data: bytes) -> bytes:
     """ Encode a byte string as a RESP simple string """
     return b"+" + data + b"\r\n"
+
+
+def encode_integer(data: int) -> bytes:
+    """ Encode an integer into a RESP integer string """
+    return b":" + str(data).encode() + b"\r\n"
